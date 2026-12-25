@@ -32,7 +32,7 @@ TRIM_EXPOSURE = 0.85   # invested fraction kept after a trim
 RANK_WEIGHTS = (0.25, 0.23, 0.20, 0.17, 0.15)  # top-5 dip names, sums to 1
 SYMBOL_CAP = 0.24      # stay a buffer under the 25% max-weight cap
 SLIPPAGE_BPS = 300
-MIN_ORDER = 10_000_000  # 10 USDC in quote units; dust orders only pay fees
+MIN_ORDER = 25_000_000  # 25 USDC in quote units; dust orders only pay fees
 
 closes = {}  # symbol -> list of close prices (ints), oldest first
 
@@ -126,14 +126,19 @@ def buy_orders(state, age):
             room = int(SYMBOL_CAP * equity) - position_value(state, symbol) - already
             amount = min(room, remaining)
             if amount >= MIN_ORDER:
-                orders.append(
-                    {
-                        "side": "buy",
-                        "symbol": symbol,
-                        "notional_quote_units": amount,
-                        "max_slippage_bps": SLIPPAGE_BPS,
-                    }
-                )
+                for order in orders:
+                    if order["symbol"] == symbol:
+                        order["notional_quote_units"] += amount
+                        break
+                else:
+                    orders.append(
+                        {
+                            "side": "buy",
+                            "symbol": symbol,
+                            "notional_quote_units": amount,
+                            "max_slippage_bps": SLIPPAGE_BPS,
+                        }
+                    )
                 remaining -= amount
     return orders
 
